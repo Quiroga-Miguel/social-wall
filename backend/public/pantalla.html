@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveParty - Pantalla Gigante</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1c23;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; /* Sin scroll */
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* La caja que contiene la única foto */
+        #foto-box {
+            background: white;
+            padding: 20px 20px 30px 20px;
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            max-width: 80vw; /* Ocupa hasta el 80% del ancho de la TV */
+            max-height: 85vh; /* Ocupa hasta el 85% del alto de la TV */
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            
+            /* Efecto de transición (Fade In / Fade Out) */
+            opacity: 0; 
+            transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+            transform: scale(0.95);
+        }
+
+        /* Clase para mostrar la foto */
+        #foto-box.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #img-actual {
+            max-width: 100%;
+            max-height: 70vh; /* Límite para que no se salga de la pantalla */
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        #msg-actual {
+            margin-top: 20px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #222;
+            display: none; /* Se oculta si la foto no tiene mensaje */
+        }
+
+        /* Botón de Pantalla Completa */
+        #btnFullscreen {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 9999;
+            transition: all 0.3s;
+        }
+        #btnFullscreen:hover { background: rgba(0, 0, 0, 0.9); transform: scale(1.05); }
+        :fullscreen #btnFullscreen { display: none; }
+        :-webkit-full-screen #btnFullscreen { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="foto-box">
+        <img id="img-actual" src="" alt="LiveParty">
+        <div id="msg-actual"></div>
+    </div>
+
+    <button id="btnFullscreen">📺</button>
+
+    <script src="/socket.io/socket.io.js"></script>
+    
+    <script>
+        const socket = io();
+        const params = new URLSearchParams(window.location.search);
+        const eventoId = params.get('evento') || 'general';
+        socket.emit('unirse_evento', eventoId);
+
+        // Variables del Carrusel
+        let historialFotos = [];
+        let indiceActual = 0;
+        let timerCarrusel = null;
+        const TIEMPO_FOTO = 8000; // 8 segundos por foto (cámbialo si quieres que dure más)
+
+        // Referencias a la pantalla
+        const fotoBox = document.getElementById('foto-box');
+        const imgActual = document.getElementById('img-actual');
+        const msgActual = document.getElementById('msg-actual');
+
+        // --- 1. LÓGICA DEL CARRUSEL ---
+        
+        // Función para hacer la transición visual
+        function mostrarFoto(foto) {
+            if (!foto) return;
+            
+            // 1. Apagamos la foto actual (Fade Out)
+            fotoBox.classList.remove('visible');
+
+            // 2. Esperamos que se apague y cambiamos la imagen oculta
+            setTimeout(() => {
+                imgActual.src = foto.url;
+                if (foto.mensaje && foto.mensaje.trim() !== "") {
+                    msgActual.innerText = foto.mensaje;
+                    msgActual.style.display = 'block';
+                } else {
+                    msgActual.style.display = 'none';
+                }
+                
+                // 3. Encendemos la nueva foto (Fade In)
+                fotoBox.classList.add('visible');
+            }, 800); // 800ms de tiempo en negro
+        }
+
+        // Función que arranca el giro automático
+        function arrancarCarrusel() {
+            clearInterval(timerCarrusel); // Detenemos cualquier timer viejo
+            timerCarrusel = setInterval(() => {
+                if (historialFotos.length > 1) {
+                    indiceActual = (indiceActual + 1) % historialFotos.length;
+                    mostrarFoto(historialFotos[indiceActual]);
+                }
+            }, TIEMPO_FOTO);
+        }
+
+        // --- 2. CONEXIÓN AL SERVIDOR ---
+
+        // Cargar historial al abrir la TV
+        async function inicializar() {
+            try {
+                const res = await fetch(`/api/fotos?evento=${eventoId}`);
+                historialFotos = await res.json();
+                
+                if (historialFotos.length > 0) {
+                    indiceActual = 0;
+                    mostrarFoto(historialFotos[0]);
+                    arrancarCarrusel();
+                }
+            } catch (error) {
+                console.error("Error cargando fotos", error);
+            }
+        }
+
+        // EVENTO ESTRELLA: Llega foto nueva aprobada por el DJ
+        socket.on('nueva_foto', (fotoNueva) => {
+            // Ponemos la foto nueva al principio de la lista
+            historialFotos.unshift(fotoNueva);
+            
+            // Forzamos a mostrar esta foto INMEDIATAMENTE
+            indiceActual = 0;
+            mostrarFoto(fotoNueva);
+            
+            // Reiniciamos el timer para que el invitado tenga sus 8 segundos de fama intactos
+            arrancarCarrusel();
+        });
+
+        // Arrancamos todo
+        inicializar();
+
+
+        // --- 3. LÓGICA DE FONDO (Intacta) ---
+        const rutaDelFondo = `/uploads/${eventoId}/fondo.jpg`;
+
+        function forzarFondo(url) {
+            document.body.style.setProperty('background-image', `url('${url}')`, 'important');
+            document.body.style.setProperty('background-size', 'cover', 'important');
+            document.body.style.setProperty('background-position', 'center', 'important');
+            document.body.style.setProperty('background-repeat', 'no-repeat', 'important');
+            document.body.style.setProperty('background-attachment', 'fixed', 'important');
+        }
+
+        const imgComprobacion = new Image();
+        imgComprobacion.onload = () => { forzarFondo(`${rutaDelFondo}?t=${Date.now()}`); };
+        imgComprobacion.src = rutaDelFondo;
+
+        socket.on('cambio_fondo', (nuevaUrl) => { forzarFondo(nuevaUrl); });
+
+        // --- 4. PANTALLA COMPLETA ---
+        document.getElementById('btnFullscreen').addEventListener('click', () => {
+            const docElm = document.documentElement;
+            if (!document.fullscreenElement) {
+                if (docElm.requestFullscreen) { docElm.requestFullscreen(); }
+                else if (docElm.webkitRequestFullscreen) { docElm.webkitRequestFullscreen(); }
+            }
+        });
+    </script>
+</body>
+</html>

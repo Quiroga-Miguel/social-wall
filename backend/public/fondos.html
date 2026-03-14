@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveParty - Gestor de Fondos</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        input[type="text"] { width: 100%; padding: 10px; margin: 10px 0 20px 0; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; font-size: 16px; }
+        input[type="file"] { margin-bottom: 20px; }
+        button { background: #0084ff; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        button:hover { background: #006bce; }
+        #estado { margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🖼️ Cambiar Fondo</h2>
+        <form id="formFondo">
+            <label><strong>Nombre del Evento:</strong></label>
+            <input type="text" id="eventoInput" placeholder="ej: casamiento, xv-evento" required>
+            
+            <label><strong>Selecciona la imagen (Fondo):</strong></label>
+            <br><br>
+            <input type="file" id="fondoInput" accept="image/*" required>
+            
+            <button type="submit" id="btnSubir">Subir y Aplicar en TV</button>
+        </form>
+        <div id="estado"></div>
+    </div>
+
+    <script>
+        document.getElementById('formFondo').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const evento = document.getElementById('eventoInput').value.trim().toLowerCase();
+            const archivo = document.getElementById('fondoInput').files[0];
+            const btn = document.getElementById('btnSubir');
+            const estado = document.getElementById('estado');
+
+            btn.disabled = true; btn.innerText = "Subiendo...";
+
+            const formData = new FormData();
+            formData.append('fondo', archivo);
+            formData.append('evento', evento);
+
+            try {
+                const res = await fetch('/api/fondo', { method: 'POST', body: formData });
+                if(res.ok) {
+                    estado.innerText = "✅ Fondo actualizado y enviado a la pantalla";
+                    estado.style.color = "green";
+                } else { throw new Error(); }
+            } catch (err) {
+                estado.innerText = "❌ Error al subir";
+                estado.style.color = "red";
+            } finally {
+                btn.disabled = false; btn.innerText = "Subir y Aplicar en TV";
+            }
+        });
+    </script>
+</body>
+</html>

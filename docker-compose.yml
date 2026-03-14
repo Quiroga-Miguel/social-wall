@@ -1,0 +1,42 @@
+services:
+  app:
+    container_name: social-wall-app
+    build: ./backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MONGO_URI=mongodb://mongo:27017/socialwall
+    volumes:
+      - ./docker-data/uploads:/usr/src/app/public/uploads
+      - ./backend:/usr/src/app
+      - /usr/src/app/node_modules
+    depends_on:
+      - mongo
+    networks:
+      - red-fiesta
+
+  mongo:
+    container_name: social-wall-db
+    image: mongo:6.0
+    restart: always
+    volumes:
+      - ./docker-data/db:/data/db
+    networks:
+      - red-fiesta
+
+  # --- NUEVO: EL TÚNEL A INTERNET ---
+  tunnel:
+    container_name: cloudflare-tunnel
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token eyJhIjoiZDc5NDFmZDc1MTgzNjUzNGU5M2ZkZjA5OGRkNGM2OWQiLCJ0IjoiYmQzNzEzZDItN2IxNS00ZjIwLThkZmYtMjQwYTNlYWZkMWY5IiwicyI6Ik1UTm1OemhsWXpJdE9XWXhaaTAwWmpBekxUZzBOVGN0TVRjMVlqWTBaRGxqWkRKaSJ9
+    restart: always
+    depends_on:
+      - app
+    networks:
+      - red-fiesta
+
+networks:
+  red-fiesta:
+    driver: bridge

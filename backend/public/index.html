@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveParty - Compartir Momento</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #1a1c23;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 50% 50%, #242730 0%, #1a1c23 100%);
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(129, 178, 184, 0.3);
+            border-radius: 12px;
+            padding: 35px 25px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+
+        /* --- NUEVO ESTILO: LOGO ARRIBA --- */
+        .logo-top {
+            width: 75px;
+            height: auto;
+            margin: 0 auto 15px auto;
+            display: block;
+            filter: drop-shadow(0 0 10px rgba(129, 178, 184, 0.3));
+        }
+
+        h1 {
+            color: #81b2b8;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin: 0 0 5px 0;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .dropzone {
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 30px;
+            border-radius: 50%;
+            border: 2px dashed rgba(129, 178, 184, 0.4);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            background: rgba(129, 178, 184, 0.03);
+            overflow: hidden;
+        }
+
+        .dropzone:active, .dropzone.dragover {
+            border-color: #81b2b8;
+            background: rgba(129, 178, 184, 0.1);
+            transform: scale(0.98);
+        }
+
+        /* Volvemos a poner un pequeño ícono central para rellenar el círculo */
+        .dropzone-icon {
+            width: 0; 
+            height: 0; 
+            border-top: 15px solid transparent;
+            border-bottom: 15px solid transparent;
+            border-left: 25px solid rgba(129, 178, 184, 0.5);
+            margin-bottom: 15px;
+            margin-left: 8px; 
+            transition: transform 0.3s;
+        }
+
+        .dropzone:hover .dropzone-icon {
+            transform: scale(1.1);
+        }
+
+        .dropzone-text {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        .dropzone-subtext {
+            font-size: 0.7rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        #preview {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: none;
+            z-index: 2;
+        }
+
+        input[type="file"] { display: none; }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: white;
+            box-sizing: border-box;
+            margin-bottom: 25px;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #81b2b8;
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        button {
+            border: none;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-primary {
+            flex: 2;
+            background-color: #81b2b8;
+            color: #1a1c23;
+            padding: 14px;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 4px;
+        }
+
+        .btn-primary:active { transform: scale(0.95); }
+
+        /* Estilo para el botón cancelar */
+        .btn-secondary {
+            flex: 1;
+            background-color: #d4a3b3;
+            color: #1a1c23;
+            padding: 14px 10px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-radius: 20px;
+        }
+
+        .btn-secondary:active:not(:disabled) { transform: scale(0.95); }
+
+        /* Botón apagado (cuando no hay foto) */
+        button:disabled { 
+            opacity: 0.4; 
+            cursor: not-allowed; 
+        }
+
+        #mensaje-estado {
+            margin-top: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+        }
+        .exito { color: #81b2b8; }
+        .error { color: #d4a3b3; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img src="/isotipo.png" alt="LiveParty Isotipo" class="logo-top">
+        
+        <h1>LiveParty</h1>
+        <div class="subtitle">Comparte tu noche</div>
+
+        <form id="formularioFoto">
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-icon"></div>
+                <div class="dropzone-text">TOCA PARA BUSCAR FOTO <br>O TOMAR TU FOTO</div>
+                <div class="dropzone-subtext">(Máx: 20MB)</div>
+                <img id="preview" src="" alt="Previsualización">
+            </div>
+
+            <input type="file" id="foto" name="foto" accept="image/*" required>
+            <input type="text" id="mensaje" name="mensaje" placeholder="Título o mensaje (opcional)">
+
+            <div class="buttons-container">
+                <button type="submit" id="btnEnviar" class="btn-primary">Subir Foto ></button>
+                <button type="button" id="btnCancelar" class="btn-secondary" disabled>Cancelar</button>
+            </div>
+        </form>
+        
+        <div id="mensaje-estado"></div>
+    </div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fotoInput = document.getElementById('foto');
+        const btnCancelar = document.getElementById('btnCancelar');
+        const preview = document.getElementById('preview');
+        
+        const formulario = document.getElementById('formularioFoto');
+        const btnEnviar = document.getElementById('btnEnviar');
+        const mensajeEstado = document.getElementById('mensaje-estado');
+
+        const params = new URLSearchParams(window.location.search);
+        const eventoId = params.get('evento') || 'general';
+
+        // 1. Tocar el círculo abre la galería
+        dropzone.addEventListener('click', () => fotoInput.click());
+
+        // 2. Cuando la persona selecciona una foto
+        fotoInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    
+                    // Activamos el botón Cancelar porque ya hay una foto
+                    btnCancelar.disabled = false;
+                }
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        // 3. LA MAGIA DE CANCELAR: Borra la selección
+        btnCancelar.addEventListener('click', () => {
+            fotoInput.value = '';             // Vacía el archivo seleccionado internamente
+            preview.src = '';                 // Borra la imagen de la memoria
+            preview.style.display = 'none';   // Oculta la previsualización
+            btnCancelar.disabled = true;      // Vuelve a apagar el botón
+            mensajeEstado.style.display = 'none'; // Oculta cualquier mensaje de error previo
+        });
+
+        // 4. Subir la foto al servidor
+        formulario.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if(fotoInput.files.length === 0) {
+                alert("¡Hey! Primero debes seleccionar una foto tocando el círculo.");
+                return;
+            }
+
+            btnEnviar.disabled = true;
+            btnCancelar.disabled = true;
+            btnEnviar.innerText = 'Subiendo...';
+            mensajeEstado.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('foto', fotoInput.files[0]);
+            formData.append('mensaje', document.getElementById('mensaje').value);
+            formData.append('evento', eventoId); 
+
+            try {
+                const respuesta = await fetch('/subir', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (respuesta.ok) {
+                    mensajeEstado.innerText = '¡FOTO ENVIADA AL DJ! ✅';
+                    mensajeEstado.className = 'exito';
+                    
+                    // Limpiamos todo al terminar con éxito
+                    formulario.reset(); 
+                    preview.style.display = 'none'; 
+                    preview.src = '';
+                    btnCancelar.disabled = true; // Se apaga hasta la próxima foto
+                } else {
+                    throw new Error('Error en el servidor');
+                }
+            } catch (error) {
+                mensajeEstado.innerText = 'Error al subir la foto ❌';
+                mensajeEstado.className = 'error';
+                btnCancelar.disabled = false; // Se prende por si quiere intentar otra foto
+            } finally {
+                mensajeEstado.style.display = 'block';
+                btnEnviar.disabled = false;
+                btnEnviar.innerText = 'Subir Foto >';
+            }
+        });
+    </script>
+</body>
+</html>
